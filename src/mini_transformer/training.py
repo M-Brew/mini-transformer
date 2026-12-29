@@ -212,7 +212,9 @@ def train_model(
         best_validation_loss = checkpoint["best_validation_loss"]
 
         if "batch_generator_state" in checkpoint:
-            generator.set_state(checkpoint["batch_generator_state"])
+            generator.set_state(
+                checkpoint["batch_generator_state"].cpu()
+            )
 
         if "torch_rng_state" in checkpoint:
             torch.set_rng_state(checkpoint["torch_rng_state"].cpu())

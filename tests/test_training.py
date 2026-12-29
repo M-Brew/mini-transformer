@@ -199,3 +199,53 @@ def test_training_rejects_dataset_block_size_mismatch(model, datasets, tmp_path)
             device=torch.device("cpu"),
             checkpoint_dir=tmp_path,
         )
+
+
+@pytest.mark.parametrize(
+    "device_name",
+    [
+        "cpu",
+        pytest.param(
+            "mps",
+            marks=pytest.mark.skipif(
+                not torch.backends.mps.is_available(),
+                reason="MPS is unavailable",
+            ),
+        ),
+    ],
+)
+def test_training_resumes_from_checkpoint(
+    model, datasets, tmp_path, device_name
+):
+    train_dataset, validation_dataset = datasets
+    device = torch.device(device_name)
+
+    def run(max_steps, resume_from=None):
+        steps = []
+        result = train_model(
+            model,
+            train_dataset,
+            validation_dataset,
+            TrainingConfig(
+                batch_size=4,
+                max_steps=max_steps,
+                eval_interval=1,
+                warmup_steps=0,
+                eval_batches=1,
+                checkpoint_interval=1,
+            ),
+            device=device,
+            checkpoint_dir=tmp_path,
+            resume_from=resume_from,
+            metrics_callback=lambda metrics: steps.append(metrics["step"]),
+        )
+        return result, steps
+
+    first, _ = run(max_steps=2)
+    resumed, steps = run(
+        max_steps=4,
+        resume_from=first.latest_checkpoint_path,
+    )
+
+    assert steps == [3, 4]
+    assert resumed.completed_steps == 4

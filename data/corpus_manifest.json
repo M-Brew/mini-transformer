@@ -1,6 +1,6 @@
 {
   "name": "Jane Austen novels (Project Gutenberg)",
-  "built_at": "2026-11-18T10:48:44+00:00",
+  "built_at": "2026-12-29T11:29:06+00:00",
   "builder": "scripts/build_corpus.py",
   "license": "Public domain. Project Gutenberg headers, footers and license text are removed, so the Project Gutenberg License does not apply to the derived corpus.",
   "corpus": {
@@ -37,8 +37,8 @@
       "title": "Pride and Prejudice",
       "first_published": 1813,
       "source_url": "https://gutenberg.pglaf.org/cache/epub/1342/pg1342.txt",
-      "source_bytes": 772386,
-      "source_sha256": "3f6bb9d6f78e0293b56acd4714dd68cb7d6d1d293402031ce9d5a216bcaf9d75",
+      "source_bytes": 772479,
+      "source_sha256": "db9ada266958b1876bb95abedc2e9531813daafcb2ff9c6cf1218d1bfe856883",
       "chapters": 61,
       "characters": 683926
     },
