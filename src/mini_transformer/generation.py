@@ -70,6 +70,44 @@ def sample_next_token(
     return next_token
 
 
+def _validate_generation_inputs(
+    model: nn.Module,
+    input_ids: Tensor,
+    *,
+    max_new_tokens: int,
+    temperature: float,
+    top_k: int | None,
+    stop_token_id: int | None,
+) -> None:
+    if input_ids.ndim != 2:
+        raise ValueError("input_ids must have shape (B, T).")
+
+    if input_ids.dtype != torch.long:
+        raise ValueError("input_ids must have dtype torch.long.")
+
+    if input_ids.size(0) == 0 or input_ids.size(1) == 0:
+        raise ValueError("Prompt batch and sequence dimensions must be nonempty.")
+
+    if max_new_tokens < 0:
+        raise ValueError("max_new_tokens cannot be negative.")
+
+    if temperature <= 0:
+        raise ValueError("temperature must be positive.")
+
+    if top_k is not None and top_k <= 0:
+        raise ValueError("top_k must be positive.")
+
+    if stop_token_id is not None:
+        if not 0 <= stop_token_id < model.vocab_size:
+            raise ValueError("stop_token_id is outside the model vocabulary.")
+
+    if input_ids.min().item() < 0 or input_ids.max().item() >= model.vocab_size:
+        raise ValueError("Prompt contains token IDs outside the model vocabulary.")
+
+    if input_ids.device != next(model.parameters()).device:
+        raise ValueError("input_ids and model must be on the same device.")
+
+
 @torch.inference_mode()
 def generate_tokens(
     model: nn.Module,
@@ -100,35 +138,17 @@ def generate_tokens(
 
     Notes:
         The model is recomputed over the available context at every step.
-        Context is cropped to the model's block_size.
+        Context is cropped to the model's block_size. This is the reference
+        that generate_tokens_cached is tested against.
     """
-    if input_ids.ndim != 2:
-        raise ValueError("input_ids must have shape (B, T).")
-
-    if input_ids.dtype != torch.long:
-        raise ValueError("input_ids must have dtype torch.long.")
-
-    if input_ids.size(0) == 0 or input_ids.size(1) == 0:
-        raise ValueError("Prompt batch and sequence dimensions must be nonempty.")
-
-    if max_new_tokens < 0:
-        raise ValueError("max_new_tokens cannot be negative.")
-
-    if temperature <= 0:
-        raise ValueError("temperature must be positive.")
-
-    if top_k is not None and top_k <= 0:
-        raise ValueError("top_k must be positive.")
-
-    if stop_token_id is not None:
-        if not 0 <= stop_token_id < model.vocab_size:
-            raise ValueError("stop_token_id is outside the model vocabulary.")
-
-    if input_ids.min().item() < 0 or input_ids.max().item() >= model.vocab_size:
-        raise ValueError("Prompt contains token IDs outside the model vocabulary.")
-
-    if input_ids.device != next(model.parameters()).device:
-        raise ValueError("input_ids and model must be on the same device.")
+    _validate_generation_inputs(
+        model,
+        input_ids,
+        max_new_tokens=max_new_tokens,
+        temperature=temperature,
+        top_k=top_k,
+        stop_token_id=stop_token_id,
+    )
 
     # Work on a new tensor so the caller's prompt is not modified.
     generated = input_ids.clone()
@@ -163,6 +183,77 @@ def generate_tokens(
             if stop_token_id is not None:
                 # Stop when every sequence in the batch has emitted
                 # the stop token at this generation step.
+                if torch.all(next_token == stop_token_id):
+                    break
+
+    finally:
+        model.train(previous_mode)
+
+    return generated
+
+
+@torch.inference_mode()
+def generate_tokens_cached(
+    model: nn.Module,
+    input_ids: Tensor,
+    *,
+    max_new_tokens: int,
+    temperature: float = 1.0,
+    top_k: int | None = None,
+    do_sample: bool = True,
+    stop_token_id: int | None = None,
+    generator: torch.Generator | None = None,
+) -> Tensor:
+    """
+    Equivalent of generate_tokens that reuses keys and values.
+
+    The prompt is processed once; after that each step processes only the
+    newest token.
+
+    Once the context is full, the cache cannot be reused. The model has
+    learned absolute positions, and sliding the window gives every remaining
+    token a new position, which invalidates its cached key and value. From
+    then on each step recomputes the window, exactly like generate_tokens.
+    """
+    _validate_generation_inputs(
+        model,
+        input_ids,
+        max_new_tokens=max_new_tokens,
+        temperature=temperature,
+        top_k=top_k,
+        stop_token_id=stop_token_id,
+    )
+
+    generated = input_ids.clone()
+    cache = None
+
+    previous_mode = model.training
+    model.eval()
+
+    try:
+        for _ in range(max_new_tokens):
+            if generated.size(1) > model.block_size:
+                # Drop the stale cache; the window has started to slide.
+                cache = None
+                logits, _ = model(generated[:, -model.block_size :])
+            else:
+                logits, _, cache = model(
+                    generated if cache is None else generated[:, -1:],
+                    past_key_values=cache,
+                    use_cache=True,
+                )
+
+            next_token = sample_next_token(
+                logits[:, -1, :],
+                temperature=temperature,
+                top_k=top_k,
+                do_sample=do_sample,
+                generator=generator,
+            )
+
+            generated = torch.cat((generated, next_token), dim=1)
+
+            if stop_token_id is not None:
                 if torch.all(next_token == stop_token_id):
                     break
 

@@ -5,6 +5,7 @@ import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
+from mini_transformer.attention import KeyValue
 from mini_transformer.config import ModelConfig
 from mini_transformer.transformer import TransformerBlock
 
@@ -20,6 +21,10 @@ class GPTLanguageModel(nn.Module):
     Returns:
         logits: (B, T, V)
         loss:   scalar tensor, or None if targets are omitted
+
+    With use_cache=True a third value is returned: one key/value cache per
+    block. Passing it back as past_key_values lets the next call process only
+    the new tokens. This mode is for inference and does not accept targets.
     """
 
     def __init__(self, config: ModelConfig) -> None:
@@ -92,7 +97,13 @@ class GPTLanguageModel(nn.Module):
         self,
         idx: Tensor,
         targets: Tensor | None = None,
-    ) -> tuple[Tensor, Tensor | None]:
+        *,
+        past_key_values: list[KeyValue] | None = None,
+        use_cache: bool = False,
+    ) -> (
+        tuple[Tensor, Tensor | None]
+        | tuple[Tensor, Tensor | None, list[KeyValue]]
+    ):
 
         if idx.ndim != 2:
             raise ValueError("idx must have shape (B, T).")
@@ -105,9 +116,32 @@ class GPTLanguageModel(nn.Module):
         if batch_size == 0 or sequence_length == 0:
             raise ValueError("Input batch and sequence dimensions must be nonzero.")
 
-        if sequence_length > self.block_size:
+        if past_key_values is not None and not use_cache:
+            raise ValueError("past_key_values requires use_cache=True.")
+
+        if targets is not None and use_cache:
+            raise ValueError("targets are not supported with use_cache=True.")
+
+        past_length = 0
+
+        if past_key_values is not None:
+            if len(past_key_values) != len(self.blocks):
+                raise ValueError("Expected one cache entry per block.")
+
+            past_length = past_key_values[0][0].size(-2)
+
+            if any(
+                tensor.size(-2) != past_length
+                for entry in past_key_values
+                for tensor in entry
+            ):
+                raise ValueError("Cache entries have inconsistent lengths.")
+
+        total_length = past_length + sequence_length
+
+        if total_length > self.block_size:
             raise ValueError(
-                f"Input sequence length {sequence_length} exceeds "
+                f"Sequence length {total_length} exceeds "
                 f"block_size {self.block_size}."
             )
 
@@ -128,9 +162,10 @@ class GPTLanguageModel(nn.Module):
                     "Targets contain token IDs outside the vocabulary."
                 )
 
-        # Position IDs: 0, 1, ..., T-1.
+        # Position IDs continue from the cache: past, ..., total-1.
         positions = torch.arange(
-            sequence_length,
+            past_length,
+            total_length,
             device=idx.device,
         )
 
@@ -146,8 +181,20 @@ class GPTLanguageModel(nn.Module):
         x = self.embedding_dropout(x)
 
         # Pass representations through the Transformer stack.
-        for block in self.blocks:
-            x = block(x)
+        presents: list[KeyValue] = []
+
+        for index, block in enumerate(self.blocks):
+            if use_cache:
+                x, present = block(
+                    x,
+                    past_key_value=(
+                        past_key_values[index] if past_key_values else None
+                    ),
+                    use_cache=True,
+                )
+                presents.append(present)
+            else:
+                x = block(x)
 
         x = self.final_layer_norm(x)
 
@@ -161,6 +208,9 @@ class GPTLanguageModel(nn.Module):
                 logits.reshape(batch_size * sequence_length, self.vocab_size),
                 targets.reshape(batch_size * sequence_length),
             )
+
+        if use_cache:
+            return logits, loss, presents
 
         return logits, loss
 

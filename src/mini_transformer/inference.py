@@ -11,7 +11,10 @@ from mini_transformer.config import (
     load_config,
     resolve_model_vocab_size,
 )
-from mini_transformer.generation import generate_tokens
+from mini_transformer.generation import (
+    generate_tokens,
+    generate_tokens_cached,
+)
 from mini_transformer.model import GPTLanguageModel
 from mini_transformer.tokenizer import CharacterTokenizer
 
@@ -80,6 +83,14 @@ class TextGenerator:
         self.model.to(device)
         self.model.eval()
 
+    def unsupported_characters(self, text: str) -> list[str]:
+        """Characters the tokenizer would replace with <unk>, in order."""
+        return [
+            character
+            for character in dict.fromkeys(text)
+            if character not in self.tokenizer.stoi
+        ]
+
     @torch.inference_mode()
     def generate(
         self,
@@ -90,6 +101,7 @@ class TextGenerator:
         top_k: int | None = 50,
         do_sample: bool = True,
         seed: int | None = None,
+        use_cache: bool = True,
     ) -> str:
         if not prompt:
             raise ValueError("Prompt cannot be empty.")
@@ -122,7 +134,9 @@ class TextGenerator:
             generator = torch.Generator(device=self.device)
             generator.manual_seed(seed)
 
-        output_ids = generate_tokens(
+        generate = generate_tokens_cached if use_cache else generate_tokens
+
+        output_ids = generate(
             self.model,
             input_ids,
             max_new_tokens=max_new_tokens,

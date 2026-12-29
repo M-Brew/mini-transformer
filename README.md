@@ -19,7 +19,8 @@ The project explores the complete lifecycle of a small language model:
 
 The baseline model (3.27M parameters, 12 minutes of training on an Apple M4)
 reaches a perplexity of 2.96 on held-out chapters, against 11.44 for a bigram
-baseline. See [BENCHMARKS.md](BENCHMARKS.md) for the method, experiments and
+baseline. A KV cache makes CPU generation up to 4.5 times faster with identical
+output. See [BENCHMARKS.md](BENCHMARKS.md) for the method, experiments and
 limitations.
 
 ## Current implementation status
@@ -60,9 +61,16 @@ limitations.
 - [x] Controlled architecture and generation experiments
 - [x] Loss plots and [benchmark report](BENCHMARKS.md)
 
+### Phase 6 — Inference and deployment
+
+- [x] KV cache, tested for identical output
+- [x] Inference benchmark
+- [x] HTTP API with validation, API key and bounded concurrency
+- [x] Docker image
+
 ### Upcoming
 
-- [ ] Phase 6 — Production inference and deployment (KV cache, API, packaging)
+- [ ] Phase 7 — Final portfolio polish
 
 ## Requirements
 
@@ -167,6 +175,77 @@ To compare sampling settings on a trained model:
 python scripts/compare_generation.py
 ```
 
+To compare generation speed with and without the KV cache:
+
+```bash
+python scripts/benchmark_inference.py
+```
+
+## Serve the model
+
+The API needs a trained checkpoint in `artifacts/checkpoints/best.pt` and the
+prepared tokenizer in `data/processed/`.
+
+### With Docker
+
+```bash
+export API_KEY="$(openssl rand -hex 24)"
+docker compose up -d --build --wait
+
+curl http://127.0.0.1:8080/health
+
+curl -X POST http://127.0.0.1:8080/v1/generate \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: $API_KEY" \
+  -d '{"prompt": "She could not help thinking that ", "seed": 42}'
+
+docker compose down
+```
+
+Set `HOST_PORT` to use a port other than 8080. The container runs on the CPU,
+because Docker on macOS cannot use the Apple GPU. The checkpoint and tokenizer
+are mounted read-only, so a new checkpoint needs only a restart.
+
+### Without Docker
+
+```bash
+pip install -e ".[service]"
+uvicorn service.main:app --port 8080
+```
+
+Interactive documentation is at <http://127.0.0.1:8080/docs>. These environment
+variables configure the server:
+
+| Variable | Default |
+|---|---|
+| `API_KEY` | unset (no key required) |
+| `DEVICE` | `cpu` |
+| `MODEL_CONFIG` | `configs/baseline.yaml` |
+| `TOKENIZER_PATH` | `data/processed/tokenizer.json` |
+| `CHECKPOINT_PATH` | `artifacts/checkpoints/best.pt` |
+
+### Request options
+
+| Field | Default | Allowed |
+|---|---|---|
+| `prompt` | required | 1 to 4,000 characters |
+| `max_new_tokens` | 100 | 1 to 512 |
+| `temperature` | 0.8 | 0.01 to 2.0 |
+| `top_k` | 50 | 1 to 512, or `null` |
+| `do_sample` | `true` | `false` for greedy decoding |
+| `seed` | random | a non-negative integer |
+
+Prompts may contain only characters from the training text. The novels use
+typographic quotes, so write `’` and `“ ”` instead of `'` and `"`.
+
+### Before exposing it publicly
+
+The service is suitable for local or internal use. A public deployment also
+needs HTTPS, rate limiting and a request size limit, usually from a reverse
+proxy. One request is generated at a time and the rest wait, with no limit on
+how many can queue. Load only checkpoints you trust, because the loader can
+execute code embedded in the file.
+
 ## Run tests
 
 ```bash
@@ -182,6 +261,7 @@ ruff check .
 ## Project structure
 
 - `src/mini_transformer/`: reusable implementation
+- `service/`: HTTP API
 - `configs/`: experiment configurations
 - `scripts/`: command-line entry points
 - `data/`: raw and processed datasets

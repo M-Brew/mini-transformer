@@ -145,11 +145,43 @@ together:
   training chapters. The scores say nothing about other authors or modern text.
 - **Small generation sample.** Three seeds and one prompt show tendencies, not
   precise rates. Coherence was judged by reading the samples.
-- **Slow evaluation and generation.** Scoring the validation set took 7 min 45 s
-  for the baseline. Generation recomputes the full context for every character
-  because there is no KV cache yet.
+- **Slow evaluation.** Scoring the validation set took 7 min 45 s for the
+  baseline.
+- **Caching stops at the context limit.** Beyond 256 characters, generation
+  recomputes the full context for every character (section 7).
 
-## 7. Conclusions
+## 7. Inference speed
+
+A KV cache stores each layer's keys and values, so generating a character
+processes only the newest one instead of the whole context.
+
+| Device | Prompt | New characters | No cache (chars/s) | KV cache (chars/s) | Speedup |
+|---|---:|---:|---:|---:|---:|
+| CPU | 32 | 100 | 674 | 2,068 | 3.1x |
+| CPU | 32 | 200 | 466 | 1,887 | 4.0x |
+| CPU | 150 | 100 | 356 | 1,602 | 4.5x |
+| CPU | 32 | 500 | 362 | 496 | 1.4x |
+| CPU | 256 | 100 | 319 | 319 | 1.0x |
+| MPS | 32 | 100 | 283 | 401 | 1.4x |
+| MPS | 32 | 200 | 281 | 381 | 1.4x |
+| MPS | 150 | 100 | 281 | 414 | 1.5x |
+| MPS | 32 | 500 | 376 | 442 | 1.2x |
+| MPS | 256 | 100 | 514 | 513 | 1.0x |
+
+Median of three runs after a warm-up, greedy decoding, one sequence at a time,
+on the baseline model.
+
+- **The cache does not change the output.** Every benchmark case produced
+  identical text with and without it.
+- **The gain ends at the context limit.** The model learned a fixed embedding for
+  each of its 256 positions. Once the window slides, every character changes
+  position, so the cached values are no longer valid. Relative position
+  schemes such as rotary embeddings avoid this.
+- **The CPU beats the GPU with caching.** Processing one character is too little
+  work for a model this small to benefit from the GPU. The API therefore uses
+  the CPU by default.
+
+## 8. Conclusions
 
 1. **The Transformer clearly beats the bigram baseline**, with 55% lower
    cross-entropy on the same characters.
@@ -158,12 +190,14 @@ together:
    and beat the 2-layer model, although it has almost twice the parameters.
 4. **Good prediction is not good writing.** The model with the best score still
    cannot produce a coherent paragraph.
+5. **KV caching makes CPU generation 3 to 4.5 times faster** within the context
+   window, with identical output.
 
 Next, I would repeat the runs with several seeds, rerun the context experiment
 with equal training text, and train the larger configurations, since nothing
 here suggests overfitting yet.
 
-## 8. Reproducing
+## 9. Reproducing
 
 Prepare the dataset as described in the [README](README.md), then run:
 
@@ -176,6 +210,10 @@ python scripts/compare_generation.py \
   --config experiments/configs/baseline.yaml \
   --checkpoint artifacts/runs/baseline/checkpoints/best.pt \
   --output experiments/results/generation.json
+
+python scripts/benchmark_inference.py \
+  --checkpoint artifacts/runs/baseline/checkpoints/best.pt \
+  --output experiments/results/inference_benchmark.json
 ```
 
 Raw measurements and all generated samples are in

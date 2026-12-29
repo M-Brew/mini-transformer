@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from torch import Tensor, nn
 
-from mini_transformer.attention import MultiHeadCausalSelfAttention
+from mini_transformer.attention import KeyValue, MultiHeadCausalSelfAttention
 
 
 class FeedForward(nn.Module):
@@ -51,6 +51,10 @@ class TransformerBlock(nn.Module):
     Structure:
         x = x + attention(ln1(x))
         x = x + mlp(ln2(x))
+
+    With use_cache=True the output is (x, present), where present is the
+    attention layer's key/value cache. The feed-forward network works on each
+    position independently, so it needs no cache.
     """
 
     def __init__(
@@ -80,7 +84,12 @@ class TransformerBlock(nn.Module):
             dropout=dropout,
         )
 
-    def forward(self, x: Tensor) -> Tensor:
+    def forward(
+        self,
+        x: Tensor,
+        past_key_value: KeyValue | None = None,
+        use_cache: bool = False,
+    ) -> Tensor | tuple[Tensor, KeyValue]:
         # Validate before ln1: LayerNorm would otherwise reject a wrong
         # embedding dimension with a RuntimeError before attention's own
         # checks run. Sequence length is still validated by attention,
@@ -94,9 +103,21 @@ class TransformerBlock(nn.Module):
             )
 
         # Attention sublayer with residual connection.
-        x = x + self.attention(self.ln1(x))
+        attended = self.attention(
+            self.ln1(x),
+            past_key_value=past_key_value,
+            use_cache=use_cache,
+        )
+
+        if use_cache:
+            attended, present = attended
+
+        x = x + attended
 
         # Feed-forward sublayer with residual connection.
         x = x + self.feed_forward(self.ln2(x))
+
+        if use_cache:
+            return x, present
 
         return x

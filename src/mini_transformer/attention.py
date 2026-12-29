@@ -6,6 +6,9 @@ import math
 import torch
 from torch import Tensor, nn
 
+# Keys and values of already processed tokens, each (B, H, T_past, D).
+KeyValue = tuple[Tensor, Tensor]
+
 
 def scaled_dot_product_attention(
     query: Tensor,
@@ -81,6 +84,9 @@ class MultiHeadCausalSelfAttention(nn.Module):
 
     Output:
         y: (B, T, C)
+
+    With use_cache=True the output is (y, (key, value)). Passing that pair
+    back as past_key_value lets the next call process only the new tokens.
     """
 
     def __init__(
@@ -133,7 +139,34 @@ class MultiHeadCausalSelfAttention(nn.Module):
             persistent=False,
         )
 
-    def forward(self, x: Tensor) -> Tensor:
+    def _validate_cache(self, past: KeyValue, new_key: Tensor) -> None:
+        past_key, past_value = past
+        expected = (
+            new_key.size(0),
+            self.n_head,
+            past_key.size(-2),
+            self.head_dim,
+        )
+
+        for name, tensor in (("key", past_key), ("value", past_value)):
+            if tuple(tensor.shape) != expected:
+                raise ValueError(
+                    f"Cached {name} has shape {tuple(tensor.shape)}, "
+                    f"expected {expected}."
+                )
+
+            if tensor.device != new_key.device:
+                raise ValueError("Cache and input must share a device.")
+
+            if tensor.dtype != new_key.dtype:
+                raise ValueError("Cache and input must share a dtype.")
+
+    def forward(
+        self,
+        x: Tensor,
+        past_key_value: KeyValue | None = None,
+        use_cache: bool = False,
+    ) -> Tensor | tuple[Tensor, KeyValue]:
         if x.ndim != 3:
             raise ValueError("Input must have shape (B, T, C).")
 
@@ -172,19 +205,40 @@ class MultiHeadCausalSelfAttention(nn.Module):
         key = key.transpose(1, 2)
         value = value.transpose(1, 2)
 
+        past_length = 0
+
+        if past_key_value is not None:
+            self._validate_cache(past_key_value, key)
+
+            past_key, past_value = past_key_value
+            past_length = past_key.size(-2)
+
+            key = torch.cat((past_key, key), dim=-2)
+            value = torch.cat((past_value, value), dim=-2)
+
+        total_length = past_length + sequence_length
+
+        if total_length > self.block_size:
+            raise ValueError(
+                f"Cached length {past_length} plus {sequence_length} new "
+                f"tokens exceeds block_size {self.block_size}."
+            )
+
         # Calculate attention scores.
         scores = query @ key.transpose(-2, -1)
         scores = scores / math.sqrt(self.head_dim)
 
-        # Use the precomputed mask for the current sequence length.
-        mask = self.causal_mask[:sequence_length, :sequence_length]
+        # Rows are the new queries at their absolute positions; columns are
+        # every key, cached and new. Without a cache this is the usual
+        # lower triangle.
+        mask = self.causal_mask[past_length:total_length, :total_length]
 
         scores = scores.masked_fill(~mask, float("-inf"))
 
         weights = torch.softmax(scores, dim=-1)
         weights = self.attention_dropout(weights)
 
-        # (B, H, T, T) @ (B, H, T, D)
+        # (B, H, T, T_total) @ (B, H, T_total, D)
         # -> (B, H, T, D)
         output = weights @ value
 
@@ -198,5 +252,8 @@ class MultiHeadCausalSelfAttention(nn.Module):
 
         output = self.output_projection(output)
         output = self.residual_dropout(output)
+
+        if use_cache:
+            return output, (key, value)
 
         return output
