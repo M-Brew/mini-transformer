@@ -15,6 +15,13 @@ The project explores the complete lifecycle of a small language model:
 - KV caching and inference optimization
 - Model artifacts and deployment
 
+## Results
+
+The baseline model (3.27M parameters, 12 minutes of training on an Apple M4)
+reaches a perplexity of 2.96 on held-out chapters, against 11.44 for a bigram
+baseline. See [BENCHMARKS.md](BENCHMARKS.md) for the method, experiments and
+limitations.
+
 ## Current implementation status
 
 ### Phase 1 — Foundation and data pipeline
@@ -41,17 +48,21 @@ The project explores the complete lifecycle of a small language model:
 - [x] Periodic train/validation loss estimates
 - [x] Checkpointing and resume
 
-### Phase 4 — Generation and evaluation
+### Phase 4 — Text generation
 
 - [x] Greedy, temperature and top-k decoding
 - [x] Text generation from a trained checkpoint
-- [ ] Perplexity evaluation
 
-### Upcoming phases
+### Phase 5 — Evaluation and experiments
 
-- [ ] Phase 5 — Performance engineering
-- [ ] Phase 6 — Inference and KV cache
-- [ ] Phase 7 — Deployment and production readiness
+- [x] Cross-entropy and perplexity over the full validation set
+- [x] Bigram baseline
+- [x] Controlled architecture and generation experiments
+- [x] Loss plots and [benchmark report](BENCHMARKS.md)
+
+### Upcoming
+
+- [ ] Phase 6 — Production inference and deployment (KV cache, API, packaging)
 
 ## Requirements
 
@@ -112,7 +123,7 @@ Training uses the Apple GPU (MPS) when available and the CPU otherwise. Use
 - `training_metrics.jsonl`: loss at each evaluation
 - `training_summary.json`: final results
 
-A new run overwrites the checkpoints and appends to the metrics file.
+A new run overwrites these files. Use `--output-dir` to keep runs separate.
 
 To resume an interrupted run:
 
@@ -129,6 +140,32 @@ python scripts/generate.py --prompt "It is a truth" --seed 42
 This loads `artifacts/checkpoints/best.pt`. Adjust the output with
 `--max-new-tokens`, `--temperature`, `--top-k` or `--greedy`. These options
 have their own defaults; the `generation` section of the config is not used.
+
+## Evaluate
+
+```bash
+python scripts/evaluate.py       # full validation score and bigram baseline
+python scripts/plot_metrics.py   # loss curve
+```
+
+Evaluation scores all 366,279 validation characters, which takes about 8
+minutes for the baseline model on an M4. Results go to `artifacts/`.
+
+## Run experiments
+
+```bash
+python scripts/run_experiment.py experiments/configs/layers_2.yaml
+```
+
+This trains, evaluates and plots one configuration. Checkpoints go to
+`artifacts/runs/<name>/` and measurements to `experiments/results/`. An
+existing run is never overwritten.
+
+To compare sampling settings on a trained model:
+
+```bash
+python scripts/compare_generation.py
+```
 
 ## Run tests
 
@@ -149,6 +186,7 @@ ruff check .
 - `scripts/`: command-line entry points
 - `data/`: raw and processed datasets
 - `tests/`: automated tests
+- `experiments/`: experiment configurations and results
 - `artifacts/`: checkpoints and metrics (generated, not committed)
 
 ## Design philosophy

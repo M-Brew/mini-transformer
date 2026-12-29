@@ -28,7 +28,3 @@ data/processed/*
 # Generated artifacts
 artifacts/*
 !artifacts/README.md
-
-# Experiment output
-experiments/results/*
-!experiments/results/.gitkeep

@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import time
 from pathlib import Path
 
 import torch
@@ -52,6 +53,13 @@ def parse_args():
         help="Override configured random seed.",
     )
 
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("artifacts"),
+        help="Where checkpoints, metrics and the summary are written.",
+    )
+
     return parser.parse_args()
 
 
@@ -77,6 +85,26 @@ def set_seed(seed: int) -> None:
 
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+
+
+def prepare_metrics_file(path: Path, resume_step: int) -> None:
+    """
+    Keep one record per step: drop everything after the resume point, so a
+    fresh run (resume_step=0) starts with an empty file.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    lines = path.read_text(encoding="utf-8").splitlines() if (
+        path.exists()
+    ) else []
+
+    kept = [
+        line
+        for line in lines
+        if line.strip() and json.loads(line)["step"] <= resume_step
+    ]
+
+    path.write_text("".join(f"{line}\n" for line in kept), encoding="utf-8")
 
 
 def main():
@@ -136,15 +164,24 @@ def main():
 
     print(f"Model parameters: {model.count_parameters():,}")
 
-    checkpoint_dir = Path("artifacts/checkpoints")
+    checkpoint_dir = args.output_dir / "checkpoints"
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
 
-    metrics_path = Path("artifacts/training_metrics.jsonl")
-    metrics_path.parent.mkdir(parents=True, exist_ok=True)
+    resume_step = 0
+
+    if args.resume is not None:
+        resume_step = torch.load(
+            args.resume, map_location="cpu", weights_only=True
+        )["step"]
+
+    metrics_path = args.output_dir / "training_metrics.jsonl"
+    prepare_metrics_file(metrics_path, resume_step)
 
     def log_metrics(metrics: dict) -> None:
         with metrics_path.open("a", encoding="utf-8") as file:
             file.write(json.dumps(metrics) + "\n")
+
+    started = time.perf_counter()
 
     result = train_model(
         model,
@@ -159,7 +196,11 @@ def main():
     )
 
     summary = {
+        "config": str(args.config),
         "completed_steps": result.completed_steps,
+        "resumed_from_step": resume_step,
+        # Wall-clock time of this session, including periodic evaluation.
+        "training_seconds": round(time.perf_counter() - started, 1),
         "best_validation_loss": result.best_validation_loss,
         "final_train_loss": result.final_train_loss,
         "final_validation_loss": result.final_validation_loss,
@@ -168,10 +209,11 @@ def main():
         "parameter_count": model.count_parameters(),
         "vocabulary_size": model.vocab_size,
         "device": str(device),
+        "torch_version": torch.__version__,
         "seed": seed,
     }
 
-    summary_path = Path("artifacts/training_summary.json")
+    summary_path = args.output_dir / "training_summary.json"
 
     with summary_path.open("w", encoding="utf-8") as file:
         json.dump(summary, file, indent=2)

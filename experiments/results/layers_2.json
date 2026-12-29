@@ -1,0 +1,51 @@
+{
+  "name": "layers_2",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "python_version": "3.14.6",
+  "training": {
+    "config": "experiments/configs/layers_2.yaml",
+    "completed_steps": 10000,
+    "resumed_from_step": 0,
+    "training_seconds": 363.9,
+    "best_validation_loss": 1.144165998697281,
+    "final_train_loss": 1.1393806397914887,
+    "final_validation_loss": 1.144165998697281,
+    "best_checkpoint": "artifacts/runs/layers_2/checkpoints/best.pt",
+    "latest_checkpoint": "artifacts/runs/layers_2/checkpoints/latest.pt",
+    "parameter_count": 1691648,
+    "vocabulary_size": 90,
+    "device": "mps",
+    "torch_version": "2.16.0",
+    "seed": 42
+  },
+  "evaluation": {
+    "protocol": "independent_documents; every validation token scored once",
+    "config": "experiments/configs/layers_2.yaml",
+    "checkpoint": "artifacts/runs/layers_2/checkpoints/best.pt",
+    "checkpoint_step": 10000,
+    "device": "mps",
+    "torch_version": "2.16.0",
+    "parameter_count": 1691648,
+    "documents": 26,
+    "validation_tokens": 366279,
+    "evaluation_seconds": 238.6,
+    "transformer": {
+      "total_tokens": 366279,
+      "total_nll": 418842.8857826401,
+      "cross_entropy": 1.1435077789953563,
+      "perplexity": 3.1377556367750645
+    },
+    "bigram_baseline": {
+      "total_tokens": 366279,
+      "total_nll": 892515.0527884681,
+      "cross_entropy": 2.4367082273034164,
+      "perplexity": 11.435336191982833
+    },
+    "transformer_beats_bigram": true,
+    "reference_check": {
+      "tokens": 1000,
+      "reference_cross_entropy": 1.126538795014996,
+      "batched_cross_entropy": 1.1265388024996936
+    }
+  }
+}

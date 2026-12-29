@@ -1,0 +1,107 @@
+{
+  "checkpoint": "artifacts/runs/baseline/checkpoints/best.pt",
+  "prompt": "She could not help thinking that ",
+  "max_new_tokens": 600,
+  "runs": [
+    {
+      "name": "Greedy",
+      "do_sample": false,
+      "seeds": [
+        0
+      ],
+      "metrics": {
+        "known_words": 0.992,
+        "repeated_4grams": 0.706,
+        "distinct_words": 0.164,
+        "longest_copy": 20
+      },
+      "samples": [
+        "She could not help thinking that he had been a secret of the\nsame time to be a serious sense of the same time to be a serious of\nthe same time to be a serious sense of the same time to be a secret\nof the same time to be a serious sense of the same time to her father\nand sister and sensible and sensibility of the same time to her father\nand sister and sensible and sensibility of the same time to her father\nand sister and sensible and sensibility of the same time to her father\nand sensible and sensibility of the same time to her father and sensible\nand sensible and sensibility of the same time to her father and sensible\nand sen"
+      ]
+    },
+    {
+      "name": "D1",
+      "temperature": 0.5,
+      "top_k": 20,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "metrics": {
+        "known_words": 0.997,
+        "repeated_4grams": 0.006,
+        "distinct_words": 0.561,
+        "longest_copy": 24
+      },
+      "samples": [
+        "She could not help thinking that you had a great deal of\nit, of in the action of the extraordinary some time in my feelings and\nexpected me to be severe of the means of expectation. I have been\na great deal of his being at all the next before the first party, and her\nhorses are all likely, and with a little delay with the family of the\npleasure of the same time which was attended to her father and friends\nand more not obliged to be proposed on his father, and for the same with\nthe present of her friend’s sister, and considering her to the same of\nthe intercourse to the interest of the past, and the last of the subject\nof her ",
+        "She could not help thinking that she was\nready with his death of her approbation which he was ready to receive the\nunfortunate conversation of her daughters, and corrected the particular\nplace of many obligation of her house, before he were to be a discovering\nhis attention on its particulars with a family words, and a submitted to\nher sisters which he had been present for the few party to Mrs. Weston\nwas prevented to complete her in the country. It was obliged to see him\nto the present of the world. The drawing-room and such a consequence of\nsuch a man whole party gallantry wretched on the two or three subjects of\nsome compa",
+        "She could not help thinking that she had to\nthe words of her particular speaking and the same better and the object\nof the second which he had been only formed to the whole of the still of\nher sister and human which she was sure the other than she had left the\nparticular of her greater in the conversation which he had been the action\nof the smallest strongly again.\n\n“Oh! indeed, but I do not keep my account of her life. Her own professions\nwhich could not distress to say the party of her sister dear to any other\nfirst than I have gone to be any other plan to see him to him to leave her\nso influence to say to see you what you "
+      ]
+    },
+    {
+      "name": "D2",
+      "temperature": 0.8,
+      "top_k": 20,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "metrics": {
+        "known_words": 0.979,
+        "repeated_4grams": 0.0,
+        "distinct_words": 0.675,
+        "longest_copy": 21
+      },
+      "samples": [
+        "She could not help thinking that you for a\ngreat character; and in the action of all her grandmother would have made\nunderstand her daughter and delightful from the society of favourite of\nsuccessions, and the botters of her eyes to do be happy him, it was\nso obliged by due the lineling of it with the designiance which her\naffair probability was the respectable and soon after her sister, and the\nelegance in the abbey subject. A trouble party who had respected from\nherself.\n\n“In such a distinction that her hand,” he would not herself on the\npresent of its word, “we are not in the most sufficient that you ought\nto turn you on t",
+        "She could not help thinking that she was\nready with them. Staircas; was the same place of the room. Is I can spend\nupon such a clergyman to be much loved in the comfort of compassion.”\n\nMarianne was an acceptance, explained, and stright to be sure an extravagant\nfeatures. Me must persuade them by the subject of general support,\nfrom the houses which replied her party. “Oh! the feature of any whole\nof any spending which it would not be sure the same time of the young ladies\nof any necessity of the opinion of such a moment, which could do any\nbody believe of having his explanation and being into the same way of\nany present admi",
+        "She could not help thinking that she had till she was in our\npart, that Emma during directly as the lady and his friend and his\nhouse, some mind her promise was concluded the lover to have spent in\nfamily so nearly in avoiding him to be acted by night.\n\n“Mr. Dixon—I shall see you could not have been the company at the\ntime the acquaintance of my parent, that I hope, in the closing of\nany one of the evening for years and say or every strong purpose; but\nhow it can think it to be. He did not know my father; and all the last\nof the interference of his being regarded by Marianne, I should have ever\nentitle its own weather against"
+      ]
+    },
+    {
+      "name": "D3",
+      "temperature": 1.0,
+      "top_k": 20,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "metrics": {
+        "known_words": 0.954,
+        "repeated_4grams": 0.0,
+        "distinct_words": 0.74,
+        "longest_copy": 22
+      },
+      "samples": [
+        "She could not help thinking that you for course. I am very\ncrowd? Elizabeth and talking; I would shall not come much of not attribute\nyour sisters:--\n\nPhilips out of here’s particulars, will be a great deal with. Miss\nTilney, had been so much life.”\n\nCaptain Forster in view that in listen, and with a little dependence of\nMr. Bingley’s envying persuaded a tone of another. He took like Mrs.\nHughes elegance necessary no subject. Altogether and of his end receiving\nthem as she sat driver, and said no more ecson in the view of the\nwhole; and which he soon immediately to think of—the few minutes were that\nbefore you should be at ho",
+        "She could not help thinking that share it\nmakes an old settled at her propers of place, and except cordial its\naffections; she could not help wished from this vacit, when the\nconnections of speech with her friend, exploring, and stright in any\nday at surprise or features.”\n\u001e\nSuch personal sated with the some single, had been the room he had been\nparticularly by the more desire from an often lady would not put most\nforced by Miss Crawford, and standing a party at the room, that never came\nand still dislike them; for that she had considered it to the indupportunity\nof hearing. Mrs. Jennings, of a lady considerable evening by se",
+        "She could not help thinking that she had till she was in our\nputting. We mean under distance as miscourse, round it with all the\noccasion, “But one of writings convirced me to the injury of her time; but,\nso nothing staveracte with her sister. But I am am sure I like her own\nmessage among you.” And who laughed he found Mr. Darcy rising himself; and\nnot, though not other money, and with sunspecting, and for every thing upstairs\never. He was puzz without horseback, though all the baroner against her\nfriends.\n\nMrs. Rushworth had her glad to indulge him, and repeating her being\nable the sop of each, busy heart of having exactly i"
+      ]
+    },
+    {
+      "name": "D4",
+      "temperature": 0.8,
+      "top_k": 50,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "metrics": {
+        "known_words": 0.985,
+        "repeated_4grams": 0.0,
+        "distinct_words": 0.67,
+        "longest_copy": 22.333
+      },
+      "samples": [
+        "She could not help thinking that you for a\ngreat character; and in the action of all her grandmother would have made\nunderstand her daughter and delightful from Bath, and their aunt was\nof seeing only completely. Miss Dashwood not added to marry the constant\nintended how unever and listen, and with a little delay with the family of\nthe pleasure had any first sort of his votundary. The expectation of\nthe night more now obliged altogether and of his eyes with an attention\nof the concern with a man who appeared attachment and promised; and which\nhe soon immediately to think of the father at the other, which a year\nthus well of c",
+        "She could not help thinking that she was\nready with them. Staircas; was the same place of the room. Is I can spend\nupon such a clergyman to be much loved in the comfort of compassion.”\n\nMarianne was an acceptance, explained, and stright to be sure an extravagant\nfeatures. Me must persuade them by the subject of general support,\nfrom Anne which Miss Crawford was put of sense.\n\n“It is not the lady well; and I may say to complete your sake. You\nmust be gone better disposed to you need not oblige to add. I am glad you\nmust be abhorring to, the subject of it? Oh! oh! it is all a great very\ninferior to be considerable every body. I",
+        "She could not help thinking that she had till she was in our\npart, that Emma during directly as the lady and his friend and his\nhouse, some mind her Mrs. Ferrars’s crawford the loss in a most entirely\nconceal to that. He rather supposed a few days whom there was learnt\nthe house, and Mrs. Gardiner, who was so far for some attentions of his\ncomforts as much better words to accord before her prosper, and for the\nparty of the authority of their home, to the rest of their father was great\nfull of the more than a shrubbery too much approve to indulge him.\n\n“No pleasure she believed the subject of a debts of its circumstances.\nFrom"
+      ]
+    }
+  ]
+}
