@@ -2,6 +2,8 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
+build/
+dist/
 .pytest_cache/
 .ruff_cache/
 
@@ -15,6 +17,8 @@ venv/
 
 # Environment variables
 .env
+.env.*
+!.env.example
 
 # macOS
 .DS_Store
@@ -26,5 +30,7 @@ data/processed/*
 !data/processed/.gitkeep
 
 # Generated artifacts
-artifacts/*
-!artifacts/README.md
+artifacts/
+
+# Private notes
+notes/

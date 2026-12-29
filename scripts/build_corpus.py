@@ -349,6 +349,29 @@ def validate_document(document: str, label: str) -> None:
         raise ValueError(f"{label}: suspiciously short ({len(document)})")
 
 
+def keep_unchanged_record(manifest: dict, path: Path) -> dict:
+    """
+    Return the existing manifest if this build reproduced it, ignoring when
+    it was built and which mirror served the files. Rebuilding the same corpus
+    then leaves the committed manifest untouched.
+    """
+
+    def content(record: dict) -> dict:
+        sources = [
+            {k: v for k, v in source.items() if k != "source_url"}
+            for source in record["sources"]
+        ]
+        return {**record, "built_at": None, "sources": sources}
+
+    if path.is_file():
+        existing = json.loads(path.read_text(encoding="utf-8"))
+
+        if content(existing) == content(manifest):
+            return existing
+
+    return manifest
+
+
 def main() -> None:
     args = parse_args()
     config = load_config(args.config)
@@ -463,6 +486,8 @@ def main() -> None:
         "sources": source_records,
         "documents": document_records,
     }
+
+    manifest = keep_unchanged_record(manifest, args.manifest)
 
     args.manifest.parent.mkdir(parents=True, exist_ok=True)
     args.manifest.write_text(

@@ -25,6 +25,11 @@ Each configuration was trained once, with one seed.
 | Corpus | Jane Austen's six novels ([data/DATASET.md](data/DATASET.md)) |
 | Tokenizer | Character-level, 90 tokens |
 | Training / validation | 3,639,772 / 366,279 characters (243 / 26 chapters) |
+| Measured on | 29 December 2026 |
+
+Dataset fingerprints and library versions are recorded in
+[dataset.json](experiments/results/dataset.json) and
+[environment.json](experiments/results/environment.json).
 
 ## 2. Methodology
 
@@ -199,7 +204,7 @@ here suggests overfitting yet.
 
 ## 9. Reproducing
 
-Prepare the dataset as described in the [README](README.md), then run:
+Run `make prepare` as described in the [README](README.md), then:
 
 ```bash
 python scripts/run_experiment.py experiments/configs/baseline.yaml

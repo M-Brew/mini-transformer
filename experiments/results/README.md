@@ -7,6 +7,7 @@ methodology and analysis.
 - `<name>_loss.png`: training and validation loss
 - `generation.json`: every generated sample and its metrics
 - `inference_benchmark.json`: generation speed with and without the KV cache
+- `dataset.json`, `environment.json`: what the results were measured on
 
 All runs used 10,000 steps, seed 42 and an Apple M4 (MPS). Empty rows have not
 been run.

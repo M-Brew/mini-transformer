@@ -1,0 +1,13 @@
+{
+  "corpus_sha256": "12698b44711f0a45c0a41ff388d83de1f82410f2be1255949085a2ca0bf5270b",
+  "vocab_size": 90,
+  "tokenizer_sha256": "2468d86a97891f90daa5dd10f430205ab744ceb708de5154a0580d4f8cf8cae5",
+  "train": {
+    "tokens": 3639772,
+    "sha256": "0d524422f805bfe4efc5b0f3f5597482e78c7217c0697183f0823409cf517526"
+  },
+  "validation": {
+    "tokens": 366279,
+    "sha256": "9372495eff8a4ef0c069bc8450315edd0e30a386952f6f2a7c5eb8799769397a"
+  }
+}
